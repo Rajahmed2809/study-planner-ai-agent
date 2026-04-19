@@ -91,7 +91,7 @@ def persist_plan(db: Session, payload: PlanCreate, plan_json: dict) -> Plan:
 
 
 def adjust_plan(db: Session, plan: Plan, reason: str, hints: dict) -> dict:
-    """Ask the LLM to rewrite remaining schedule based on completion data."""
+    """Ask the LLM to rewrite the remaining schedule and persist the new items."""
     today = date.today()
     remaining_items = [si for si in plan.schedule_items if si.scheduled_date >= today]
     completed_items = [si for si in plan.schedule_items if si.status == "done"]
@@ -103,4 +103,46 @@ Student hints: {hints}
 Produce an updated plan JSON (same schema as before) covering today through the exam.
 Keep the original subjects; redistribute topics and add review sessions as needed.
 """
-    return llm.chat_json(STUDY_PLANNER_SYSTEM_PROMPT, prompt)
+    plan_json = llm.chat_json(STUDY_PLANNER_SYSTEM_PROMPT, prompt)
+    replan_future_schedule(db, plan, plan_json)
+    return plan_json
+
+
+def replan_future_schedule(db: Session, plan: Plan, plan_json: dict) -> None:
+    """Replace future (and today's) schedule items with the items in plan_json.
+
+    Past items and items already marked 'done' are preserved so the user's
+    history stays intact.
+    """
+    today = date.today()
+    subject_by_name: dict[str, Subject] = {s.name.lower(): s for s in plan.subjects}
+
+    for si in list(plan.schedule_items):
+        if si.scheduled_date >= today and si.status != "done":
+            db.delete(si)
+    db.flush()
+
+    days = plan_json.get("plan", {}).get("days", [])
+    for day in days:
+        try:
+            d = date.fromisoformat(day["date"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if d < today:
+            continue
+        for s in day.get("subjects", []):
+            subj = subject_by_name.get((s.get("name") or "").lower())
+            db.add(
+                ScheduleItem(
+                    plan_id=plan.id,
+                    subject_id=subj.id if subj else None,
+                    scheduled_date=d,
+                    duration_minutes=int(s.get("duration", 60) or 60),
+                    notes="\n".join(s.get("activities", []) or []),
+                    ai_recommendations={"topics": s.get("topics", []), "resources": s.get("resources", [])},
+                )
+            )
+    plan.meta = plan_json
+    if days:
+        plan.total_days = len(days)
+    db.flush()

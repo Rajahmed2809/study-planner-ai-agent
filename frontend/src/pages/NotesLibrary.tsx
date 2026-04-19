@@ -5,7 +5,8 @@ import { Button, Card, Input, Label } from "../components/Card";
 
 export default function NotesLibrary({ user }: { user: User }) {
   const [notes, setNotes] = useState<NoteSummary[]>([]);
-  const [title, setTitle] = useState("");
+  const [textTitle, setTextTitle] = useState("");
+  const [pdfTitle, setPdfTitle] = useState("");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,13 +23,13 @@ export default function NotesLibrary({ user }: { user: User }) {
 
   async function submitText(e: React.FormEvent) {
     e.preventDefault();
-    if (!text.trim() || !title.trim()) return;
+    if (!text.trim() || !textTitle.trim()) return;
     setBusy(true);
     setErr(null);
     try {
-      await api.createTextNote({ user_id: user.id, title, text });
+      await api.createTextNote({ user_id: user.id, title: textTitle, text });
       setText("");
-      setTitle("");
+      setTextTitle("");
       await refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -39,13 +40,13 @@ export default function NotesLibrary({ user }: { user: User }) {
 
   async function submitPdf(e: React.FormEvent) {
     e.preventDefault();
-    if (!file || !title.trim()) return;
+    if (!file || !pdfTitle.trim()) return;
     setBusy(true);
     setErr(null);
     try {
-      await api.uploadPdf(user.id, title, file);
+      await api.uploadPdf(user.id, pdfTitle, file);
       setFile(null);
-      setTitle("");
+      setPdfTitle("");
       await refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -60,7 +61,7 @@ export default function NotesLibrary({ user }: { user: User }) {
         <form onSubmit={submitText} className="space-y-3">
           <div>
             <Label>Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <Input value={textTitle} onChange={(e) => setTextTitle(e.target.value)} required />
           </div>
           <div>
             <Label>Paste text / article / chapter</Label>
@@ -83,7 +84,7 @@ export default function NotesLibrary({ user }: { user: User }) {
         <form onSubmit={submitPdf} className="space-y-3">
           <div>
             <Label>Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <Input value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} required />
           </div>
           <div>
             <Label>PDF file</Label>

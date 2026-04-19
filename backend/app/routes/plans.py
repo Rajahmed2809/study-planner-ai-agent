@@ -81,6 +81,6 @@ def adjust(plan_id: UUID, body: PlanAdjust, db: Session = Depends(get_db)):
     if not plan:
         raise HTTPException(404, "plan not found")
     updated = planner.adjust_plan(db, plan, body.reason, body.hints)
-    plan.meta = updated
     db.commit()
+    db.refresh(plan)
     return {"plan_id": str(plan.id), "updated_plan": updated}
