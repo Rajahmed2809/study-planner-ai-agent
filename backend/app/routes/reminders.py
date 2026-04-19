@@ -24,7 +24,7 @@ def _build_reminder_for_user(db: Session, user: User) -> str | None:
     if not items:
         return None
     today_list = "\n".join(
-        f"- {si.ai_recommendations.get('topics', [])[:2]} ({si.duration_minutes}m)"
+        f"- {', '.join(si.ai_recommendations.get('topics', [])[:2])} ({si.duration_minutes}m)"
         for si in items
     )
     overdue = (
@@ -76,7 +76,7 @@ def dispatch(body: ReminderDispatchRequest, db: Session = Depends(get_db)):
         db.add(reminder)
         sent.append({"user_id": str(user.id), "message": message})
     db.commit()
-    return {"dispatched": len(sent), "details": sent}
+    return {"dispatched": sum(1 for s in sent if "message" in s), "details": sent}
 
 
 @router.get("")
