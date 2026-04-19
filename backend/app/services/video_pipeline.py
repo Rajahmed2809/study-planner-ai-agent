@@ -88,7 +88,8 @@ async def process_video(job_id: str, user_id: UUID, url: str, title: str | None)
         transcript_text = transcript.get("text", "")
         note_json = await asyncio.to_thread(notes.generate_notes_from_text, transcript_text)
 
-        resolved_title = title or (transcript_text[:80].strip() + "...") or "Untitled video"
+        snippet = transcript_text[:80].strip()
+        resolved_title = title or (f"{snippet}..." if snippet else "Untitled video")
         note_id = await notes.save_note(
             user_id=user_id,
             title=resolved_title,

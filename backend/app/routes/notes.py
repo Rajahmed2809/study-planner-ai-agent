@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api/notes", tags=["notes"])
 
 @router.post("/text")
 async def create_text_note(payload: TextNoteCreate):
-    content = notes_service.generate_notes_from_text(payload.text)
+    content = await asyncio.to_thread(notes_service.generate_notes_from_text, payload.text)
     note_id = await notes_service.save_note(
         user_id=payload.user_id,
         title=payload.title,
@@ -30,10 +31,10 @@ async def upload_pdf(
     if file.content_type not in ("application/pdf", "application/octet-stream"):
         raise HTTPException(400, "only PDF uploads are supported")
     data = await file.read()
-    text = notes_service.extract_pdf_text(data)
+    text = await asyncio.to_thread(notes_service.extract_pdf_text, data)
     if not text.strip():
         raise HTTPException(400, "could not extract any text from this PDF")
-    content = notes_service.generate_notes_from_text(text)
+    content = await asyncio.to_thread(notes_service.generate_notes_from_text, text)
     note_id = await notes_service.save_note(
         user_id=user_id,
         title=title,
