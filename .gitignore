@@ -1,0 +1,44 @@
+# env
+.env
+.env.local
+*.env
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# node
+node_modules/
+dist/
+build/
+.vite/
+.next/
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# ide
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# data
+*.sqlite
+*.db
+data/
+uploads/
+tmp/
+
+# logs
+*.log
+logs/
+
+# docker volumes (if bind-mounted)
+volumes/

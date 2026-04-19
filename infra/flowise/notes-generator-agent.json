@@ -1,0 +1,42 @@
+{
+  "nodes": [
+    {
+      "id": "chatGroq_0",
+      "type": "customNode",
+      "position": { "x": 200, "y": 200 },
+      "data": {
+        "label": "ChatGroq",
+        "name": "chatGroq",
+        "type": "ChatGroq",
+        "inputs": { "modelName": "llama-3.3-70b-versatile", "temperature": 0.2 }
+      }
+    },
+    {
+      "id": "prompt_0",
+      "type": "customNode",
+      "position": { "x": 200, "y": 420 },
+      "data": {
+        "label": "Notes Generator Prompt",
+        "name": "promptTemplate",
+        "type": "PromptTemplate",
+        "inputs": {
+          "template": "You are a study-notes generator. Given text {text}, output JSON with summary.short, summary.detailed, structured_notes.concepts, structured_notes.sections, and flashcards."
+        }
+      }
+    },
+    {
+      "id": "llmChain_0",
+      "type": "customNode",
+      "position": { "x": 560, "y": 300 },
+      "data": {
+        "label": "Notes Chain",
+        "name": "llmChain",
+        "type": "LLMChain"
+      }
+    }
+  ],
+  "edges": [
+    { "source": "chatGroq_0", "target": "llmChain_0" },
+    { "source": "prompt_0", "target": "llmChain_0" }
+  ]
+}

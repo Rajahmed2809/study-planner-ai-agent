@@ -1,0 +1,55 @@
+{
+  "name": "Study Agent - Daily Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 6 * * *" }
+          ]
+        }
+      },
+      "id": "cron-node",
+      "name": "Daily 6am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.BACKEND_URL || 'http://backend:8000'}}/api/reminders/dispatch",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"user_id\": null }",
+        "options": {}
+      },
+      "id": "dispatch-node",
+      "name": "POST /api/reminders/dispatch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.map(i => ({ json: { count: i.json.dispatched, sent_at: new Date().toISOString() } }));"
+      },
+      "id": "summary-node",
+      "name": "Log result",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "Daily 6am": {
+      "main": [[{ "node": "POST /api/reminders/dispatch", "type": "main", "index": 0 }]]
+    },
+    "POST /api/reminders/dispatch": {
+      "main": [[{ "node": "Log result", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "1"
+}
